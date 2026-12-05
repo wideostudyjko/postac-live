@@ -12,10 +12,13 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Tr
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:#000;z-index:0}
 video.on{opacity:1}
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000d;font-size:24px;line-height:1.4}
-#banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translate(-50%,-160%);z-index:6;max-width:90%;padding:10px 18px;border-radius:999px;background:#fff;color:#3a1c3d;font-weight:700;font-size:18px;text-align:center;transition:transform .35s}
+#banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 84px);left:50%;transform:translate(-50%,-160%);z-index:6;max-width:90%;padding:10px 18px;border-radius:999px;background:#fff;color:#3a1c3d;font-weight:700;font-size:18px;text-align:center;transition:transform .35s}
 #banner.on{transform:translate(-50%,0)}
-#bubble{position:fixed;left:50%;bottom:14vh;transform:translateX(-50%);z-index:5;width:max-content;max-width:90%;padding:12px 18px;border-radius:18px;background:#000a;font-size:22px;line-height:1.3;text-align:center;transition:opacity .3s}
+#bubble{position:fixed;left:50%;bottom:30vh;transform:translateX(-50%);z-index:5;width:max-content;max-width:90%;padding:12px 18px;border-radius:18px;background:#000a;font-size:22px;line-height:1.3;text-align:center;transition:opacity .3s}
 #bubble.hide{opacity:0}
+#menu{position:fixed;left:10px;top:22vh;z-index:4;width:min(48vw,230px);padding:10px 12px;border-radius:16px;background:#000a;font-size:14px;line-height:1.35;pointer-events:none}
+#menu b{display:block;font-size:15px;margin-bottom:4px}
+#menu div{margin-top:6px}
 .fx{position:fixed;z-index:5;pointer-events:none;font-size:34px;animation:rise 2.4s ease-out forwards}
 .fx.fall{animation:fall 2.6s ease-in forwards}
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:#000a}
@@ -56,6 +59,7 @@ body.fallback #char{display:block}
 <button id="gear" aria-label="Panel testowy">⚙</button>
 <div id="banner"></div>
 <div id="bubble" class="hide"></div>
+<div id="menu"></div>
 
 <svg id="char" viewBox="0 0 200 240" aria-hidden="true">
   <ellipse cx="100" cy="228" rx="58" ry="9" fill="#0006"/>
@@ -93,7 +97,9 @@ const CONFIG = {
   idleMax: 10,          // co ile sekund ciszy (maksimum)
   gifts: {},             // własne przypisania z nazwy, np. { "Rose": "small", "Lion": "big" }
   mediumFrom: 5,         // prezent wart co najmniej tyle monet = średni (taniec)
-  bigFrom: 100           // co najmniej tyle monet = duży (śpiew)
+  bigFrom: 100,          // co najmniej tyle monet = duży (śpiew)
+  menu: true,            // lista „co zrobię za prezent” na ekranie
+  talkSkip: 0            // ile sekund pominąć na początku klipu rozmowy (jeśli usta ruszają się z opóźnieniem, spróbuj 1)
 };
 
 /* Nazwy plików z klipami (wrzuć je do tego samego folderu co index.html) */
@@ -163,20 +169,25 @@ function pickFile(kind) {
 }
 
 /* Odtwarza klip; dla pętli zwraca od razu, dla zwykłego klipu dopiero po jego końcu */
-function playClip(file, loop) {
-  if (fallback) return sleep(loop ? 0 : 4000);
+function playClip(file, loop, startAt = 0) {
+  if (fallback) { const p = sleep(loop ? 0 : 4000); p.started = Promise.resolve(); return p; }
   const next = vids[1 - cur], old = vids[cur];
   next.onended = null; next.loop = loop; next.src = urls[file];
-  return new Promise(resolve => {
+  if (startAt > 0) next.addEventListener("loadedmetadata", () => { next.currentTime = startAt; }, { once: true });
+  let started; const startedP = new Promise(r => (started = r));
+  const p = new Promise(resolve => {
     next.onended = () => resolve();
     next.play().then(() => {
       next.classList.add("on"); old.classList.remove("on");
       cur = 1 - cur;
       setTimeout(() => old.pause(), 400);
+      started();
       if (loop) resolve();
-    }).catch(() => resolve());
-    setTimeout(resolve, 16000);   // zabezpieczenie
+    }).catch(() => { started(); resolve(); });
+    setTimeout(() => { started(); resolve(); }, 16000);   // zabezpieczenie
   });
+  p.started = startedP;   // moment, w którym klip naprawdę ruszył
+  return p;
 }
 
 /* ===== GŁOS ===== */
@@ -198,23 +209,29 @@ function browserSpeak(text, pitch, rate) {
   });
 }
 
-async function speak(text, pitch = 1.1, rate = 1) {
-  bubble.textContent = text;
-  bubble.classList.remove("hide");
+function showBubble(text) { bubble.textContent = text; bubble.classList.remove("hide"); }
+
+/* Pobiera głos z serwera z góry i zwraca funkcję, która go odtwarza (żeby dźwięk startował razem z klipem) */
+async function prepareSpeech(text, pitch = 1.1, rate = 1) {
   if (CONFIG.tts) {
     try {
       const r = await fetch(CONFIG.tts + "?text=" + encodeURIComponent(text));
       if (!r.ok) throw new Error("tts");
-      voiceEl.src = URL.createObjectURL(await r.blob());
-      await new Promise((res, rej) => {
-        voiceEl.onended = res; voiceEl.onerror = rej;
-        voiceEl.play().catch(rej);
+      const url = URL.createObjectURL(await r.blob());
+      return () => new Promise(res => {
+        voiceEl.src = url; voiceEl.onended = res; voiceEl.onerror = () => res();
+        voiceEl.play().catch(() => res());
         setTimeout(res, 3000 + text.length * 120);
       });
-      return;
     } catch (e) { /* awaryjnie głos z telefonu */ }
   }
-  return browserSpeak(text, pitch, rate);
+  return () => browserSpeak(text, pitch, rate);
+}
+
+async function speak(text, pitch = 1.1, rate = 1) {
+  const go = await prepareSpeech(text, pitch, rate);
+  showBubble(text);
+  return go();
 }
 
 /* ===== EFEKTY ===== */
@@ -301,7 +318,10 @@ const IDLE_LINES = [
   "Zagłosujcie: taniec czy śpiew? Napiszcie, co wolicie zobaczyć!",
   "Kto jest tu ze mną od dłuższej chwili? Odezwijcie się!",
   "Przytulam wirtualnie wszystkich, którzy mają dziś ciężki dzień.",
-  "Podajcie mi jakieś nietypowe imię. Lubię takie!"
+  "Podajcie mi jakieś nietypowe imię. Lubię takie!",
+  "Spójrzcie na listę po lewej, tam jest, co zrobię za każdy prezent!",
+  "Mały prezent to buziak, średni to taniec, a duży to piosenka. Wybierajcie!",
+  "Chcecie zobaczyć mój największy numer? Wyślijcie duży prezent!"
 ];
 let idleBag = [], idleTimer = null;
 function nextIdle() {
@@ -332,7 +352,10 @@ async function play(it) {
   if (it.emojis) burst(it.emojis, it.n || 14, it.fall);
   const kind = it.clip || "talk";
   if (kind === "sing") {
-    await Promise.all([playClip(pickFile(it.open || "thanks"), false), speak(it.say)]);
+    const sp = prepareSpeech(it.say);
+    const open = playClip(pickFile(it.open || "thanks"), false);
+    const go = await sp; await open.started; showBubble(it.say);
+    await Promise.all([go(), open]);
     const end = playClip(pickFile("sing"), false);
     if (fallback) char.classList.add("sing");
     const notes = setInterval(() => fx(pick(["🎵", "🎶", "♪"])), 400);
@@ -340,9 +363,11 @@ async function play(it) {
     await end; stop(); clearInterval(notes); char.classList.remove("sing");
     return;
   }
-  const end = playClip(pickFile(kind), kind === "talk");
+  const sp = prepareSpeech(it.say);   // głos pobiera się równolegle ze startem klipu
+  const end = playClip(pickFile(kind), kind === "talk", kind === "talk" ? CONFIG.talkSkip : 0);
   if (fallback && kind === "dance") char.classList.add("dance");
-  await Promise.all([speak(it.say), end]);
+  const go = await sp; await end.started; showBubble(it.say);
+  await Promise.all([go(), end]);
   char.classList.remove("dance");
 }
 
@@ -393,6 +418,21 @@ function connect() {
   ws.onmessage = m => { try { handle(JSON.parse(m.data)); } catch (e) {} };
   ws.onclose = () => { $("#dot").classList.remove("ok"); setTimeout(connect, 3000); };
 }
+
+/* ===== LISTA PREZENTÓW NA EKRANIE ===== */
+function buildMenu() {
+  const el = $("#menu");
+  if (!CONFIG.menu) { el.remove(); return; }
+  const plural = n => (n === 1 ? "monety" : "monet");
+  const rows = [
+    ["🌹", `od 1 monety`, "buziak lub podziękowanie"],
+    ["🍩", `od ${CONFIG.mediumFrom} ${plural(CONFIG.mediumFrom)}`, "taniec"],
+    ["🌌", `od ${CONFIG.bigFrom} ${plural(CONFIG.bigFrom)}`, "wielkie WOW i piosenka"]
+  ];
+  const t = document.createElement("b"); t.textContent = "Co zrobię za prezent:"; el.appendChild(t);
+  rows.forEach(([icon, price, what]) => { const d = document.createElement("div"); d.textContent = `${icon} ${price}: ${what}`; el.appendChild(d); });
+}
+buildMenu();
 
 /* ===== START ===== */
 startEl.addEventListener("click", async () => {
