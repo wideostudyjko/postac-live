@@ -136,8 +136,11 @@ async function preload() {
   let n = 0;
   try {
     for (const f of files) {
-      const r = await fetch(f);
-      if (!r.ok) throw new Error(f);
+      let r = null;
+      for (const c of [f, f + ".mov", f.replace(".mp4", ".mov"), f.replace(".mp4", ".MOV")]) {
+        try { const x = await fetch(c); if (x.ok) { r = x; break; } } catch (e) {}
+      }
+      if (!r) throw new Error(f);
       urls[f] = URL.createObjectURL(await r.blob());
       startEl.textContent = `Ładowanie postaci… ${++n}/${files.length}`;
     }
