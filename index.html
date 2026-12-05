@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Postać Live</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Trebuchet MS",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:#000;z-index:0}
+video.on{opacity:1}
+#start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000d;font-size:24px;line-height:1.4}
+#banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:50%;transform:translate(-50%,-160%);z-index:6;max-width:90%;padding:10px 18px;border-radius:999px;background:#fff;color:#3a1c3d;font-weight:700;font-size:18px;text-align:center;transition:transform .35s}
+#banner.on{transform:translate(-50%,0)}
+#bubble{position:fixed;left:50%;bottom:14vh;transform:translateX(-50%);z-index:5;width:max-content;max-width:90%;padding:12px 18px;border-radius:18px;background:#000a;font-size:22px;line-height:1.3;text-align:center;transition:opacity .3s}
+#bubble.hide{opacity:0}
+.fx{position:fixed;z-index:5;pointer-events:none;font-size:34px;animation:rise 2.4s ease-out forwards}
+.fx.fall{animation:fall 2.6s ease-in forwards}
+#panel{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:#000a}
+#panel button,#gear{font:inherit;font-size:16px;padding:10px 14px;border:0;border-radius:14px;background:#fff;color:#3a1c3d}
+#gear{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:11;opacity:.45;padding:6px 10px}
+#dot{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 14px);width:12px;height:12px;border-radius:50%;background:#888;z-index:11}
+#dot.ok{background:#4ade80}
+body.live #panel,body.live #gear,body.live #dot{display:none}
+
+/* Awaryjna postać rysowana (gdy klipy się nie wczytają) */
+#char{display:none;position:fixed;left:50%;top:50%;width:min(62vw,300px);transform:translate(-50%,-60%);z-index:1;overflow:visible;animation:bob 3s ease-in-out infinite}
+body.fallback{background:radial-gradient(ellipse at 50% 78%,#ff9f68 0,#c14f7a 22%,#5b2a86 52%,#14103a 100%)}
+body.fallback #char{display:block}
+#char .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+#armL,#armR{transform-box:fill-box;transform-origin:50% 8%}
+#mouthO{display:none}
+#char.talk #mouthC{display:none}
+#char.talk #mouthO{display:block}
+#char.dance{animation:hop .5s ease-in-out infinite alternate}
+#char.dance #armL{animation:wave .25s ease-in-out infinite alternate}
+#char.dance #armR{animation:wave .25s ease-in-out infinite alternate-reverse}
+#char.sing{animation:sway 1.4s ease-in-out infinite alternate}
+@keyframes bob{0%,100%{transform:translate(-50%,-60%)}50%{transform:translate(-50%,-62%)}}
+@keyframes hop{from{transform:translate(-50%,-60%) rotate(-6deg)}to{transform:translate(-50%,-68%) rotate(6deg)}}
+@keyframes sway{from{transform:translate(-50%,-60%) rotate(-5deg)}to{transform:translate(-50%,-60%) rotate(5deg)}}
+@keyframes wave{from{transform:rotate(-35deg)}to{transform:rotate(35deg)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-220px)}}
+@keyframes fall{from{opacity:1;transform:translateY(-40px)}to{opacity:0;transform:translateY(105vh)}}
+@media (prefers-reduced-motion:reduce){#char,#char.dance,#char.sing{animation:none}}
+</style>
+</head>
+<body>
+<video id="v0" muted playsinline preload="auto"></video>
+<video id="v1" muted playsinline preload="auto"></video>
+<div id="start">Stuknij ekran, aby zacząć.<br>To wczytuje postać i odblokowuje dźwięk.</div>
+<div id="dot"></div>
+<button id="gear" aria-label="Panel testowy">⚙</button>
+<div id="banner"></div>
+<div id="bubble" class="hide"></div>
+
+<svg id="char" viewBox="0 0 200 240" aria-hidden="true">
+  <ellipse cx="100" cy="228" rx="58" ry="9" fill="#0006"/>
+  <g id="armL"><ellipse cx="36" cy="146" rx="15" ry="32" fill="#f4b942" transform="rotate(18 36 146)"/></g>
+  <g id="armR"><ellipse cx="164" cy="146" rx="15" ry="32" fill="#f4b942" transform="rotate(-18 164 146)"/></g>
+  <ellipse cx="100" cy="132" rx="64" ry="88" fill="#ffd166"/>
+  <circle cx="62" cy="140" r="11" fill="#ff8fa3" opacity=".7"/><circle cx="138" cy="140" r="11" fill="#ff8fa3" opacity=".7"/>
+  <g class="eye"><circle cx="78" cy="108" r="11" fill="#fff"/><circle cx="80" cy="110" r="6" fill="#4a1f3d"/></g>
+  <g class="eye"><circle cx="122" cy="108" r="11" fill="#fff"/><circle cx="124" cy="110" r="6" fill="#4a1f3d"/></g>
+  <path id="mouthC" d="M82 148 Q100 166 118 148" stroke="#4a1f3d" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse id="mouthO" cx="100" cy="156" rx="13" ry="11" fill="#4a1f3d"/>
+</svg>
+
+<div id="panel">
+  <button data-t="chat">💬 Komentarz</button>
+  <button data-t="rose">🌹 Róża</button>
+  <button data-t="lion">🦁 Lew</button>
+  <button data-t="heart">🫰 Serduszko</button>
+  <button data-t="like">❤️ Tapy ×10</button>
+  <button data-t="follow">➕ Obserwacja</button>
+</div>
+
+<script>
+/* ===== USTAWIENIA ===== */
+const CONFIG = {
+  server: "",       // WebSocket z czatem, np. "wss://twoj-serwer.onrender.com" (puste = tylko testy)
+  tts: "",          // adres lepszego głosu z serwera, np. "https://twoj-serwer.onrender.com/tts" (puste = głos z iPhone'a)
+  song: "",         // opcjonalnie plik piosenki do śpiewu, np. "piosenka.mp3" (tylko własna lub z licencją!)
+  lang: "pl-PL",
+  readComments: true,
+  likeEvery: 10,
+  maxQueue: 6,
+  gifts: { "Rose": "dance", "Róża": "dance", "Lion": "sing", "Lew": "sing", "TikTok": "dance", "Finger Heart": "thanks" },
+  defaultGift: "dance"
+};
+
+/* Nazwy plików z klipami (wrzuć je do tego samego folderu co index.html) */
+const CLIPS = {
+  idle: ["idle.mp4"],
+  talk: ["talk1.mp4", "talk2.mp4", "talk3.mp4"],
+  dance: ["dance.mp4"],
+  sing: ["sing.mp4"],
+  thanks: ["thanks.mp4"]
+};
+
+const REPLIES = [
+  [/cześć|hej|siema|witaj/i, ["Cześć, miło cię widzieć!", "Hejka, super że jesteś!"]],
+  [/imię|kim jesteś|jak się nazywasz/i, ["Jestem gospodynią tego live!", "Możesz mówić na mnie Słoneczko."]],
+  [/ile masz lat|wiek/i, ["Wiek to tajemnica!"]],
+  [/tańcz|taniec/i, ["Wyślij prezent, a zatańczę!"]],
+  [/śpiew|piosenk/i, ["Prezent z lwem, a zaśpiewam!"]],
+  [/jak się masz|co słychać/i, ["Świetnie, bo jesteście tu ze mną!"]]
+];
+const GENERIC = ["Ciekawe pytanie!", "Dobre, dobre!", "Dzięki, że piszesz!", "Hmm, muszę to przemyśleć."];
+
+/* ===== NARZĘDZIA ===== */
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const char = $("#char"), bubble = $("#bubble"), banner = $("#banner"), startEl = $("#start");
+const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+const voiceEl = new Audio(), songEl = new Audio();
+let fallback = false;
+
+if (new URLSearchParams(location.search).has("live")) document.body.classList.add("live");
+
+function answer(text) {
+  for (const [re, list] of REPLIES) if (re.test(text)) return pick(list);
+  return pick(GENERIC);
+}
+
+/* ===== WIDEO: wczytanie i płynne przełączanie ===== */
+const urls = {}, vids = [$("#v0"), $("#v1")];
+let cur = 0, lastTalk = "";
+
+async function preload() {
+  const files = [...new Set(Object.values(CLIPS).flat())];
+  let n = 0;
+  try {
+    for (const f of files) {
+      const r = await fetch(f);
+      if (!r.ok) throw new Error(f);
+      urls[f] = URL.createObjectURL(await r.blob());
+      startEl.textContent = `Ładowanie postaci… ${++n}/${files.length}`;
+    }
+  } catch (e) {
+    console.warn("Brak klipu:", e.message, "— tryb awaryjny");
+    fallback = true;
+  }
+  document.body.classList.toggle("fallback", fallback);
+}
+
+function pickFile(kind) {
+  if (kind !== "talk") return CLIPS[kind][0];
+  let f; do { f = pick(CLIPS.talk); } while (f === lastTalk && CLIPS.talk.length > 1);
+  return (lastTalk = f);
+}
+
+/* Odtwarza klip; dla pętli zwraca od razu, dla zwykłego klipu dopiero po jego końcu */
+function playClip(file, loop) {
+  if (fallback) return sleep(loop ? 0 : 4000);
+  const next = vids[1 - cur], old = vids[cur];
+  next.onended = null; next.loop = loop; next.src = urls[file];
+  return new Promise(resolve => {
+    next.onended = () => resolve();
+    next.play().then(() => {
+      next.classList.add("on"); old.classList.remove("on");
+      cur = 1 - cur;
+      setTimeout(() => old.pause(), 400);
+      if (loop) resolve();
+    }).catch(() => resolve());
+    setTimeout(resolve, 16000);   // zabezpieczenie
+  });
+}
+
+/* ===== GŁOS ===== */
+let voice = null;
+function loadVoice() { voice = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith("pl")) || null; }
+if ("speechSynthesis" in window) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+
+function browserSpeak(text, pitch, rate) {
+  return new Promise(resolve => {
+    if (!("speechSynthesis" in window)) return sleep(2000 + text.length * 60).then(resolve);
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = CONFIG.lang; if (voice) u.voice = voice; u.pitch = pitch; u.rate = rate;
+    const mouth = fallback ? setInterval(() => char.classList.toggle("talk"), 140) : null;
+    let done = false;
+    const end = () => { if (done) return; done = true; clearInterval(mouth); char.classList.remove("talk"); resolve(); };
+    u.onend = end; u.onerror = end;
+    setTimeout(end, 3000 + text.length * 120);
+    speechSynthesis.speak(u);
+  });
+}
+
+async function speak(text, pitch = 1.1, rate = 1) {
+  bubble.textContent = text;
+  bubble.classList.remove("hide");
+  if (CONFIG.tts) {
+    try {
+      const r = await fetch(CONFIG.tts + "?text=" + encodeURIComponent(text));
+      if (!r.ok) throw new Error("tts");
+      voiceEl.src = URL.createObjectURL(await r.blob());
+      await new Promise((res, rej) => {
+        voiceEl.onended = res; voiceEl.onerror = rej;
+        voiceEl.play().catch(rej);
+        setTimeout(res, 3000 + text.length * 120);
+      });
+      return;
+    } catch (e) { /* awaryjnie głos z telefonu */ }
+  }
+  return browserSpeak(text, pitch, rate);
+}
+
+/* ===== EFEKTY ===== */
+function fx(emoji, fall) {
+  const e = document.createElement("div");
+  e.className = "fx" + (fall ? " fall" : "");
+  e.textContent = emoji;
+  e.style.left = (8 + Math.random() * 84) + "vw";
+  e.style.top = fall ? "0" : (45 + Math.random() * 25) + "vh";
+  document.body.appendChild(e);
+  setTimeout(() => e.remove(), 2800);
+}
+function burst(emojis, n, fall) { for (let i = 0; i < n; i++) setTimeout(() => fx(pick(emojis), fall), i * 120); }
+async function showBanner(t) { banner.textContent = t; banner.classList.add("on"); await sleep(2600); banner.classList.remove("on"); }
+
+/* ===== KOLEJKA ===== */
+const queue = []; let busy = false;
+function enqueue(item) {
+  if (item.kind === "chat" && queue.filter(q => q.kind === "chat").length >= CONFIG.maxQueue) {
+    queue.splice(queue.findIndex(q => q.kind === "chat"), 1);   // wypada najstarszy komentarz, prezenty zostają
+  }
+  queue.push(item); run();
+}
+async function run() {
+  if (busy) return; busy = true;
+  while (queue.length) await play(queue.shift());
+  bubble.classList.add("hide");
+  await playClip(CLIPS.idle[0], true);
+  busy = false;
+  if (queue.length) run();
+}
+
+function startSong(text) {
+  if (CONFIG.song) {
+    songEl.src = CONFIG.song; songEl.currentTime = 0; songEl.play().catch(() => {});
+    return () => songEl.pause();
+  }
+  speak(text, 1.7, 0.8);
+  return () => { voiceEl.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); };
+}
+
+async function play(it) {
+  if (it.banner) showBanner(it.banner);
+  if (it.emojis) burst(it.emojis, 14, it.fall);
+  const kind = it.clip || "talk";
+  if (kind === "sing") {
+    await Promise.all([playClip(pickFile("thanks"), false), speak(it.say)]);
+    const end = playClip(pickFile("sing"), false);
+    if (fallback) char.classList.add("sing");
+    const notes = setInterval(() => fx(pick(["🎵", "🎶", "♪"])), 400);
+    const stop = startSong(it.song || "La la la, laaa la la la! Dziękuję wam wszystkim!");
+    await end; stop(); clearInterval(notes); char.classList.remove("sing");
+    return;
+  }
+  const end = playClip(pickFile(kind), kind === "talk");
+  if (fallback && kind === "dance") char.classList.add("dance");
+  await Promise.all([speak(it.say), end]);
+  char.classList.remove("dance");
+}
+
+/* ===== ZDARZENIA ===== */
+let likeTotal = 0, nextLike = CONFIG.likeEvery;
+function handle(ev) {
+  const user = ev.user || "ktoś";
+  if (ev.type === "chat") {
+    const a = ev.answer || answer(ev.text);
+    enqueue({ kind: "chat", say: CONFIG.readComments ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
+  } else if (ev.type === "gift") {
+    const kind = CONFIG.gifts[ev.gift] || CONFIG.defaultGift;
+    const n = ev.count > 1 ? ` razy ${ev.count}` : "";
+    const base = { kind: "gift", banner: `${user} wysyła ${ev.gift}!`, emojis: ["🎁", "✨", "💖"], fall: true };
+    if (kind === "dance") enqueue({ ...base, clip: "dance", say: `Dziękuję ${user} za ${ev.gift}${n}! Tańczę dla ciebie!` });
+    else if (kind === "sing") enqueue({ ...base, clip: "sing", say: `Wow, ${user}, dziękuję za ${ev.gift}${n}! Zaśpiewam coś!` });
+    else enqueue({ ...base, clip: "thanks", say: `Dziękuję ${user} za ${ev.gift}${n}!` });
+  } else if (ev.type === "like") {
+    likeTotal += ev.count || 1;
+    if (likeTotal >= nextLike) {
+      nextLike = likeTotal + CONFIG.likeEvery;
+      enqueue({ kind: "like", emojis: ["❤️"], say: "Dzięki za tapy! Kocham was!" });
+    }
+  } else if (ev.type === "follow") {
+    enqueue({ kind: "follow", clip: "thanks", banner: `${user} obserwuje!`, emojis: ["⭐"], say: `${user}, dzięki za obserwację! Witaj w rodzinie!` });
+  }
+}
+
+/* Serwer wysyła JSON, np.:
+   {"type":"chat","user":"ania","text":"cześć!"}   (opcjonalnie "answer" z AI)
+   {"type":"gift","user":"ania","gift":"Rose","count":1}
+   {"type":"like","user":"ania","count":5}
+   {"type":"follow","user":"ania"} */
+function connect() {
+  if (!CONFIG.server) return;
+  const ws = new WebSocket(CONFIG.server);
+  ws.onopen = () => $("#dot").classList.add("ok");
+  ws.onmessage = m => { try { handle(JSON.parse(m.data)); } catch (e) {} };
+  ws.onclose = () => { $("#dot").classList.remove("ok"); setTimeout(connect, 3000); };
+}
+
+/* ===== START ===== */
+startEl.addEventListener("click", async () => {
+  startEl.style.pointerEvents = "none";
+  [voiceEl, songEl].forEach(a => { a.src = SILENT; a.play().catch(() => {}); });
+  if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+  startEl.textContent = "Ładowanie postaci…";
+  await preload();
+  startEl.remove();
+  await playClip(CLIPS.idle[0], true);
+  enqueue({ kind: "chat", say: "Cześć wszystkim! Zaczynamy live!" });
+  connect();
+}, { once: true });
+
+$("#gear").addEventListener("click", () => { const p = $("#panel"); p.style.display = p.style.display === "none" ? "flex" : "none"; });
+const tests = {
+  chat: () => handle({ type: "chat", user: "Ania", text: pick(["cześć!", "jak masz na imię?", "umiesz tańczyć?", "co dziś robimy?"]) }),
+  rose: () => handle({ type: "gift", user: "Kuba", gift: "Rose", count: 1 }),
+  lion: () => handle({ type: "gift", user: "Ola", gift: "Lion", count: 1 }),
+  heart: () => handle({ type: "gift", user: "Zuza", gift: "Finger Heart", count: 1 }),
+  like: () => handle({ type: "like", user: "Tomek", count: 10 }),
+  follow: () => handle({ type: "follow", user: "Maja" })
+};
+document.querySelectorAll("#panel button").forEach(b => b.addEventListener("click", () => tests[b.dataset.t]()));
+</script>
+</body>
+</html>
