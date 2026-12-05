@@ -88,6 +88,9 @@ const CONFIG = {
   readComments: true,
   likeEvery: 10,
   maxQueue: 6,
+  idleTalk: true,       // gadanie, gdy nikt nic nie pisze
+  idleMin: 25,          // co ile sekund ciszy (minimum)
+  idleMax: 45,          // co ile sekund ciszy (maksimum)
   gifts: { "Rose": "dance", "Róża": "dance", "Lion": "sing", "Lew": "sing", "TikTok": "dance", "Finger Heart": "thanks" },
   defaultGift: "dance"
 };
@@ -239,7 +242,78 @@ async function run() {
   bubble.classList.add("hide");
   await playClip(CLIPS.idle[0], true);
   busy = false;
-  if (queue.length) run();
+  if (queue.length) run(); else scheduleIdle();
+}
+
+/* ===== GADANIE W CISZY ===== */
+const IDLE_LINES = [
+  "Hej, jeśli mnie słyszysz, zostaw serduszko!",
+  "Napisz na czacie, skąd dziś jesteś!",
+  "Wyślij różę, a zatańczę specjalnie dla ciebie!",
+  "Lew w prezencie, a zaśpiewam wam piosenkę!",
+  "Nie zapomnij mnie zaobserwować, będzie mi bardzo miło!",
+  "Cisza na czacie? No dalej, napiszcie coś!",
+  "Jaki jest wasz ulubiony kolor? Dajcie znać w komentarzach!",
+  "Co dziś jedliście na obiad? Ja bym wzięła pizzę.",
+  "Jak minął wam dzień? Opowiedzcie mi!",
+  "Stuknijcie w ekran, tapy dodają mi energii!",
+  "Zapraszam wszystkich, którzy dopiero dołączyli. Siadajcie wygodnie!",
+  "Jeśli podoba wam się to live, podajcie je dalej znajomym.",
+  "Pytajcie o co chcecie, odpowiem na każde pytanie!",
+  "Jaką muzykę lubicie najbardziej? Napiszcie na czacie.",
+  "Kto tu jest nocnym markiem? Dajcie plusa!",
+  "Wolicie kawę czy herbatę? Głosujcie w komentarzach!",
+  "Koty czy psy? Napiszcie, kto wygra!",
+  "Lato czy zima? Jestem ciekawa waszych odpowiedzi.",
+  "Dziękuję, że jesteście tu ze mną. To dużo dla mnie znaczy.",
+  "Ktoś chce zobaczyć, jak tańczę? Wystarczy jedna róża!",
+  "Zrobiło się cicho, ale ja się nie nudzę. A wy?",
+  "Poproście znajomych, żeby wpadli na live, będzie weselej!",
+  "Wasze serduszka naprawdę dodają mi skrzydeł!",
+  "Jeśli macie jakieś pytanie, to jest dobry moment, żeby je zadać.",
+  "Napiszcie jedno słowo, które opisuje wasz dzień!",
+  "Jaki film ostatnio oglądaliście? Polećcie mi coś!",
+  "Mam dla was wyzwanie: napiszcie emotkę, która pasuje do waszego nastroju.",
+  "Kto dziś zdążył się uśmiechnąć? Ja już tak, i to nie raz!",
+  "Lubię, kiedy ktoś pisze na czacie, nawet samo cześć.",
+  "Dzięki każdemu, kto został dłużej. Jesteście najlepsi!",
+  "Jeśli chcecie, żebym zaśpiewała, wyślijcie lwa. Obiecuję, że się postaram!",
+  "Uwielbiam takie spokojne chwile z wami.",
+  "Napiszcie, w jakim mieście mieszkacie. Ciekawa jestem, skąd nas tyle!",
+  "Jaki jest wasz ulubiony serial? Podzielcie się w komentarzach.",
+  "Czy ktoś tu ma dziś urodziny? Jeśli tak, składam życzenia!",
+  "Rzućcie mi jakieś pytanie z zaskoczenia. Lubię wyzwania!",
+  "Kto jest tu po raz pierwszy? Napiszcie, to się przywitam!",
+  "Cały czas tu jestem, więc piszcie śmiało, nie gryzę!",
+  "Wasza obserwacja to dla mnie najmilszy prezent, a nic nie kosztuje.",
+  "Wyobraźcie sobie, że możecie pojechać w dowolne miejsce na świecie. Dokąd jedziecie?",
+  "Lubicie takie live? Dajcie znać serduszkiem!",
+  "Kto zgadnie, jaki jest mój ulubiony kolor? Piszcie swoje typy!",
+  "Mówią, że uśmiech zaraża. Spróbujcie się teraz uśmiechnąć!",
+  "Wypijcie łyk wody, to ważne. Ja pilnuję, żebyście o tym pamiętali!",
+  "Jeśli ktoś ma gorszy dzień, napiszcie. Spróbuję was rozweselić!",
+  "Ciekawostka: miód prawie nigdy się nie psuje. Wiedzieliście?",
+  "Ciekawostka: ośmiornice mają trzy serca. Szalone, prawda?",
+  "Ciekawostka: banany są technicznie jagodami. Wiedzieliście?",
+  "Marzę o tym, żeby dziś zaśpiewać. Pomoże ktoś lwem?",
+  "Zagłosujcie: taniec czy śpiew? Napiszcie, co wolicie zobaczyć!",
+  "Kto jest tu ze mną od dłuższej chwili? Odezwijcie się!",
+  "Przytulam wirtualnie wszystkich, którzy mają dziś ciężki dzień.",
+  "Podajcie mi jakieś nietypowe imię. Lubię takie!"
+];
+let idleBag = [], idleTimer = null;
+function nextIdle() {
+  if (!idleBag.length) idleBag = IDLE_LINES.map((_, i) => i).sort(() => Math.random() - 0.5);   // tasowanie bez powtórek
+  return IDLE_LINES[idleBag.pop()];
+}
+function scheduleIdle() {
+  if (!CONFIG.idleTalk) return;
+  clearTimeout(idleTimer);
+  const wait = (CONFIG.idleMin + Math.random() * (CONFIG.idleMax - CONFIG.idleMin)) * 1000;
+  idleTimer = setTimeout(() => {
+    if (busy || queue.length) return scheduleIdle();   // coś się dzieje, spróbuj później
+    enqueue({ kind: "idle", say: nextIdle() });
+  }, wait);
 }
 
 function startSong(text) {
