@@ -71,9 +71,9 @@ body.fallback #char{display:block}
 
 <div id="panel">
   <button data-t="chat">💬 Komentarz</button>
-  <button data-t="rose">🌹 Róża</button>
-  <button data-t="lion">🦁 Lew</button>
-  <button data-t="heart">🫰 Serduszko</button>
+  <button data-t="small">🌹 Mały (1)</button>
+  <button data-t="medium">🍩 Średni (30)</button>
+  <button data-t="big">🌌 Duży (1000)</button>
   <button data-t="like">❤️ Tapy ×10</button>
   <button data-t="follow">➕ Obserwacja</button>
 </div>
@@ -89,20 +89,24 @@ const CONFIG = {
   likeEvery: 10,
   maxQueue: 6,
   idleTalk: true,       // gadanie, gdy nikt nic nie pisze
-  idleMin: 4,          // co ile sekund ciszy (minimum)
+  idleMin: 4,           // co ile sekund ciszy (minimum)
   idleMax: 10,          // co ile sekund ciszy (maksimum)
-  gifts: { "Rose": "dance", "Róża": "dance", "Lion": "sing", "Lew": "sing", "TikTok": "dance", "Finger Heart": "thanks" },
-  defaultGift: "dance"
+  gifts: {},             // własne przypisania z nazwy, np. { "Rose": "small", "Lion": "big" }
+  mediumFrom: 5,         // prezent wart co najmniej tyle monet = średni (taniec)
+  bigFrom: 100           // co najmniej tyle monet = duży (śpiew)
 };
 
 /* Nazwy plików z klipami (wrzuć je do tego samego folderu co index.html) */
 const CLIPS = {
   idle: ["idle.mp4"],
   talk: ["talk1.mp4", "talk2.mp4", "talk3.mp4"],
-  dance: ["dance.mp4"],
-  sing: ["sing.mp4"],
-  thanks: ["thanks.mp4"]
+  dance: ["dance.mp4", "dance2.mp4", "dance3.mp4", "spin.mp4"],     // średnie prezenty (losowo)
+  sing: ["sing.mp4", "sing2.mp4"],                                  // duże prezenty
+  thanks: ["thanks.mp4", "heart.mp4", "kiss.mp4", "clap.mp4", "bow.mp4"],   // małe prezenty (losowo)
+  hype: ["cheer.mp4", "wow.mp4"]                                    // otwarcie przy dużych prezentach
 };
+/* Klipy obowiązkowe. Pozostałe są dodatkowe: jak brakuje pliku, strona po prostu go pomija. */
+const REQUIRED = new Set(["idle.mp4", "talk1.mp4", "talk2.mp4", "talk3.mp4", "dance.mp4", "sing.mp4", "thanks.mp4"]);
 
 const REPLIES = [
   [/cześć|hej|siema|witaj/i, ["Cześć, miło cię widzieć!", "Hejka, super że jesteś!"]],
@@ -137,27 +141,25 @@ let cur = 0, lastTalk = "";
 async function preload() {
   const files = [...new Set(Object.values(CLIPS).flat())];
   let n = 0;
-  try {
-    for (const f of files) {
-      let r = null;
-      for (const c of [f, f + ".mov", f.replace(".mp4", ".mov"), f.replace(".mp4", ".MOV")]) {
-        try { const x = await fetch(c); if (x.ok) { r = x; break; } } catch (e) {}
-      }
-      if (!r) throw new Error(f);
-      urls[f] = URL.createObjectURL(await r.blob());
-      startEl.textContent = `Ładowanie postaci… ${++n}/${files.length}`;
+  for (const f of files) {
+    let r = null;
+    for (const c of [f, f + ".mp4", f + ".mov", f.replace(".mp4", ".mov"), f.replace(".mp4", ".MOV"), f.replace(".mp4", ".MP4")]) {
+      try { const x = await fetch(c); if (x.ok) { r = x; break; } } catch (e) {}
     }
-  } catch (e) {
-    console.warn("Brak klipu:", e.message, "— tryb awaryjny");
-    fallback = true;
+    startEl.textContent = `Ładowanie postaci… ${++n}/${files.length}`;
+    if (r) urls[f] = URL.createObjectURL(await r.blob());
+    else if (REQUIRED.has(f)) { console.warn("Brak klipu:", f, "— tryb awaryjny"); fallback = true; break; }
   }
+  if (!fallback) for (const k in CLIPS) CLIPS[k] = CLIPS[k].filter(f => urls[f]);   // zostają tylko wczytane klipy
   document.body.classList.toggle("fallback", fallback);
 }
 
+const lastPick = {};
 function pickFile(kind) {
-  if (kind !== "talk") return CLIPS[kind][0];
-  let f; do { f = pick(CLIPS.talk); } while (f === lastTalk && CLIPS.talk.length > 1);
-  return (lastTalk = f);
+  let pool = CLIPS[kind];
+  if (!pool || !pool.length) pool = CLIPS.thanks;
+  let f; do { f = pick(pool); } while (f === lastPick[kind] && pool.length > 1);
+  return (lastPick[kind] = f);
 }
 
 /* Odtwarza klip; dla pętli zwraca od razu, dla zwykłego klipu dopiero po jego końcu */
@@ -249,7 +251,7 @@ async function run() {
 const IDLE_LINES = [
   "Hej, jeśli mnie słyszysz, zostaw serduszko!",
   "Napisz na czacie, skąd dziś jesteś!",
-  "Wyślij różę, a zatańczę specjalnie dla ciebie!",
+  "Wyślij prezent, a zatańczę specjalnie dla ciebie!",
   "Lew w prezencie, a zaśpiewam wam piosenkę!",
   "Nie zapomnij mnie zaobserwować, będzie mi bardzo miło!",
   "Cisza na czacie? No dalej, napiszcie coś!",
@@ -266,7 +268,7 @@ const IDLE_LINES = [
   "Koty czy psy? Napiszcie, kto wygra!",
   "Lato czy zima? Jestem ciekawa waszych odpowiedzi.",
   "Dziękuję, że jesteście tu ze mną. To dużo dla mnie znaczy.",
-  "Ktoś chce zobaczyć, jak tańczę? Wystarczy jedna róża!",
+  "Ktoś chce zobaczyć, jak tańczę? Wystarczy jakiś prezent!",
   "Zrobiło się cicho, ale ja się nie nudzę. A wy?",
   "Poproście znajomych, żeby wpadli na live, będzie weselej!",
   "Wasze serduszka naprawdę dodają mi skrzydeł!",
@@ -277,7 +279,7 @@ const IDLE_LINES = [
   "Kto dziś zdążył się uśmiechnąć? Ja już tak, i to nie raz!",
   "Lubię, kiedy ktoś pisze na czacie, nawet samo cześć.",
   "Dzięki każdemu, kto został dłużej. Jesteście najlepsi!",
-  "Jeśli chcecie, żebym zaśpiewała, wyślijcie lwa. Obiecuję, że się postaram!",
+  "Jeśli chcecie, żebym zaśpiewała, wyślijcie duży prezent. Obiecuję, że się postaram!",
   "Uwielbiam takie spokojne chwile z wami.",
   "Napiszcie, w jakim mieście mieszkacie. Ciekawa jestem, skąd nas tyle!",
   "Jaki jest wasz ulubiony serial? Podzielcie się w komentarzach.",
@@ -327,10 +329,10 @@ function startSong(text) {
 
 async function play(it) {
   if (it.banner) showBanner(it.banner);
-  if (it.emojis) burst(it.emojis, 14, it.fall);
+  if (it.emojis) burst(it.emojis, it.n || 14, it.fall);
   const kind = it.clip || "talk";
   if (kind === "sing") {
-    await Promise.all([playClip(pickFile("thanks"), false), speak(it.say)]);
+    await Promise.all([playClip(pickFile(it.open || "thanks"), false), speak(it.say)]);
     const end = playClip(pickFile("sing"), false);
     if (fallback) char.classList.add("sing");
     const notes = setInterval(() => fx(pick(["🎵", "🎶", "♪"])), 400);
@@ -345,6 +347,12 @@ async function play(it) {
 }
 
 /* ===== ZDARZENIA ===== */
+const SAY = {
+  small: ["Dziękuję {u} za {g}{n}!", "{u}, dziękuję za {g}{n}! Miło mi!", "Ojej, {g}{n} od {u}! Dziękuję!", "{u}, dzięki za {g}{n}! Buziaki!"],
+  medium: ["Dziękuję {u} za {g}{n}! Świętujemy razem!", "Wow {u}, {g}{n}! Ale mi miło, tańczymy!", "{u}, to było wspaniałe! Dziękuję za {g}{n}!", "Och, {u}! {g}{n}! Zrobię dla ciebie taniec!"],
+  big: ["Niemożliwe! {u} wysyła {g}{n}! Dziękuję z całego serca! Zaśpiewam coś!", "Wow {u}! {g}{n}! To jest szalone, dziękuję! Czas na piosenkę!", "{u}, nie wierzę! {g}{n}! Dziękuję ci bardzo, zaśpiewam dla ciebie!"]
+};
+const fmt = (t, u, g, n) => t.split("{u}").join(u).split("{g}").join(g).split("{n}").join(n);
 let likeTotal = 0, nextLike = CONFIG.likeEvery;
 function handle(ev) {
   const user = ev.user || "ktoś";
@@ -352,12 +360,16 @@ function handle(ev) {
     const a = ev.answer || answer(ev.text);
     enqueue({ kind: "chat", say: CONFIG.readComments ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
   } else if (ev.type === "gift") {
-    const kind = CONFIG.gifts[ev.gift] || CONFIG.defaultGift;
+    const value = ev.value || 0;
+    const alias = { dance: "medium", sing: "big", thanks: "small" };   // stare nazwy w CONFIG.gifts
+    const set = CONFIG.gifts[ev.gift];
+    const tier = alias[set] || set || (value >= CONFIG.bigFrom ? "big" : value >= CONFIG.mediumFrom ? "medium" : "small");
     const n = ev.count > 1 ? ` razy ${ev.count}` : "";
-    const base = { kind: "gift", banner: `${user} wysyła ${ev.gift}!`, emojis: ["🎁", "✨", "💖"], fall: true };
-    if (kind === "dance") enqueue({ ...base, clip: "dance", say: `Dziękuję ${user} za ${ev.gift}${n}! Tańczę dla ciebie!` });
-    else if (kind === "sing") enqueue({ ...base, clip: "sing", say: `Wow, ${user}, dziękuję za ${ev.gift}${n}! Zaśpiewam coś!` });
-    else enqueue({ ...base, clip: "thanks", say: `Dziękuję ${user} za ${ev.gift}${n}!` });
+    const say = fmt(pick(SAY[tier] || SAY.small), user, ev.gift, n);
+    const base = { kind: "gift", banner: `${user} wysyła ${ev.gift}!`, emojis: ["🎁", "✨", "💖"], fall: true, say };
+    if (tier === "big") enqueue({ ...base, banner: `WOW! ${user} wysyła ${ev.gift}!`, emojis: ["🎉", "✨", "💖", "🌟"], n: 30, clip: "sing", open: "hype" });
+    else if (tier === "medium") enqueue({ ...base, clip: "dance" });
+    else enqueue({ ...base, clip: "thanks" });
   } else if (ev.type === "like") {
     likeTotal += ev.count || 1;
     if (likeTotal >= nextLike) {
@@ -398,9 +410,9 @@ startEl.addEventListener("click", async () => {
 $("#gear").addEventListener("click", () => { const p = $("#panel"); p.style.display = p.style.display === "none" ? "flex" : "none"; });
 const tests = {
   chat: () => handle({ type: "chat", user: "Ania", text: pick(["cześć!", "jak masz na imię?", "umiesz tańczyć?", "co dziś robimy?"]) }),
-  rose: () => handle({ type: "gift", user: "Kuba", gift: "Rose", count: 1 }),
-  lion: () => handle({ type: "gift", user: "Ola", gift: "Lion", count: 1 }),
-  heart: () => handle({ type: "gift", user: "Zuza", gift: "Finger Heart", count: 1 }),
+  small: () => handle({ type: "gift", user: "Kuba", gift: "Rose", count: 1, value: 1 }),
+  medium: () => handle({ type: "gift", user: "Zuza", gift: "Doughnut", count: 1, value: 30 }),
+  big: () => handle({ type: "gift", user: "Ola", gift: "Galaxy", count: 1, value: 1000 }),
   like: () => handle({ type: "like", user: "Tomek", count: 10 }),
   follow: () => handle({ type: "follow", user: "Maja" })
 };
