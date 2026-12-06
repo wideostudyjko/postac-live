@@ -88,7 +88,11 @@ body.fallback #char{display:block}
 const CONFIG = {
   server: "wss://postac-live-server.onrender.com",       // WebSocket z czatem, np. "wss://twoj-serwer.onrender.com" (puste = tylko testy)
   tts: "https://postac-live-server.onrender.com/tts",          // adres lepszego głosu z serwera, np. "https://twoj-serwer.onrender.com/tts" (puste = głos z iPhone'a)
-  song: "",         // opcjonalnie plik piosenki do śpiewu, np. "piosenka.mp3" (tylko własna lub z licencją!)
+  songs: [],        // pliki piosenek do śpiewu, np. ["piosenka1.mp3", "piosenka2.mp3"] (tylko własne lub z licencją!)
+  songStart: 0,     // od której sekundy piosenki zaczynać (pomija wstęp)
+  music: "",        // muzyka w tle, np. "muzyka.mp3" (tylko własna lub z licencją!)
+  musicVolume: 0.15,// głośność muzyki w tle (0 do 1)
+  duck: 0.35,       // jak bardzo muzyka cichnie, gdy postać mówi (0.35 = do 35%)
   lang: "pl-PL",
   readComments: true,
   likeEvery: 10,
@@ -135,7 +139,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const char = $("#char"), bubble = $("#bubble"), banner = $("#banner"), startEl = $("#start");
 const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-const voiceEl = new Audio(), songEl = new Audio();
+const voiceEl = new Audio(), songEl = new Audio(), musicEl = new Audio();
+let actx = null, musicGain = null, songGain = null;
+
+/* iPhone nie pozwala zmieniać głośności elementu audio, więc muzykę i piosenki prowadzimy przez regulator Web Audio */
+function setupAudio() {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";   // gra mimo wyciszenia bocznym przełącznikiem
+    const AC = window.AudioContext || window.webkitAudioContext;
+    actx = new AC(); actx.resume();
+    musicGain = actx.createGain(); musicGain.gain.value = CONFIG.musicVolume;
+    actx.createMediaElementSource(musicEl).connect(musicGain).connect(actx.destination);
+    songGain = actx.createGain(); songGain.gain.value = 1;
+    actx.createMediaElementSource(songEl).connect(songGain).connect(actx.destination);
+  } catch (e) { actx = null; musicGain = null; songGain = null; }
+}
+function setGain(node, el, v, sec = 0.4) {
+  if (node && actx) node.gain.setTargetAtTime(v, actx.currentTime, sec / 3);
+  else { try { el.volume = Math.min(1, v); } catch (e) {} }
+}
+const musicLevel = mult => setGain(musicGain, musicEl, CONFIG.musicVolume * mult);
+voiceEl.addEventListener("play", () => musicLevel(CONFIG.duck));          // muzyka cichnie, gdy postać mówi
+["ended", "pause", "error"].forEach(e => voiceEl.addEventListener(e, () => musicLevel(1)));
 let fallback = false;
 
 if (new URLSearchParams(location.search).has("live")) document.body.classList.add("live");
@@ -344,11 +369,18 @@ function scheduleIdle() {
 }
 
 function startSong(text) {
-  if (CONFIG.song) {
-    songEl.src = CONFIG.song; songEl.currentTime = 0; songEl.play().catch(() => {});
-    return () => songEl.pause();
+  if (CONFIG.songs.length) {
+    songEl.src = pick(CONFIG.songs);
+    songEl.addEventListener("loadedmetadata", () => { if (CONFIG.songStart > 0) songEl.currentTime = CONFIG.songStart; }, { once: true });
+    setGain(songGain, songEl, 1, 0.05);
+    songEl.play().catch(() => {});
+    musicLevel(0.1);                                  // muzyka w tle prawie cichnie na czas piosenki
+    return () => {
+      setGain(songGain, songEl, 0, 1);                // płynne wyciszenie na końcu klipu
+      setTimeout(() => { songEl.pause(); musicLevel(1); }, 1100);
+    };
   }
-  speak(text, 1.7, 0.8);
+  speak(text, 1.7, 0.8);                              // bez plików piosenek zostaje zwykłe „la la la”
   return () => { voiceEl.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); };
 }
 
@@ -387,6 +419,7 @@ let likeTotal = 0, nextLike = CONFIG.likeEvery;
 function handle(ev) {
   const user = ev.user || "ktoś";
   if (ev.type === "chat") {
+    if (!ev.text || !String(ev.text).trim()) return;   // pusty komentarz pomijamy
     const a = ev.answer || answer(ev.text);
     enqueue({ kind: "chat", say: CONFIG.readComments ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
   } else if (ev.type === "gift") {
@@ -449,6 +482,8 @@ buildMenu();
 startEl.addEventListener("click", async () => {
   startEl.style.pointerEvents = "none";
   [voiceEl, songEl].forEach(a => { a.src = SILENT; a.play().catch(() => {}); });
+  setupAudio();
+  if (CONFIG.music) { musicEl.src = CONFIG.music; musicEl.loop = true; musicEl.play().catch(() => {}); }
   if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
   startEl.textContent = "Ładowanie postaci…";
   await preload();
