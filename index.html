@@ -23,7 +23,15 @@ video.on{opacity:1}
 #goal{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 46px);width:76%;z-index:4;text-align:center;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
 #goalBar{height:10px;border-radius:6px;background:#0009;overflow:hidden;margin-top:3px;border:1px solid #fff4}
 #goalBar i{display:block;height:100%;width:0;background:#7fd37f;transition:width .8s}
-#tree{position:fixed;top:35vh;right:2vw;width:min(30vw,150px);z-index:3;pointer-events:none;overflow:visible;--p:0}
+
+#aibadge{position:fixed;left:8px;top:calc(env(safe-area-inset-top,0px) + 74px);z-index:4;padding:3px 8px;border-radius:10px;background:#000a;font-size:11px;pointer-events:none}
+#feed{position:fixed;left:8px;bottom:43vh;z-index:4;width:min(40vw,170px);font-size:12px;line-height:1.25;pointer-events:none;text-shadow:0 1px 3px #000}
+#feed div{margin-top:4px;padding:4px 8px;border-radius:10px;background:#0009;animation:feedin .4s ease-out;overflow-wrap:anywhere}
+#feed b{color:#ffd166}
+#lastgift{position:fixed;left:8px;top:40vh;z-index:4;max-width:min(40vw,170px);padding:4px 8px;border-radius:10px;background:#7a1d4ccc;font-size:12px;pointer-events:none;opacity:0;transition:opacity .4s}
+#lastgift.on{opacity:1}
+@keyframes feedin{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:none}}
+#tree{position:fixed;top:30vh;right:1vw;width:min(42vw,210px);z-index:3;pointer-events:none;overflow:visible;--p:0}
 #tree *{transform-box:fill-box}
 #glow{opacity:calc(var(--p) * .6);transition:opacity 1s}
 #sway{transform-origin:50% 100%;animation:treesway 6s ease-in-out infinite}
@@ -123,6 +131,9 @@ body.fallback #char{display:block}
   <ellipse cx="70" cy="204" rx="36" ry="7" fill="none" stroke="#f6f1e7" stroke-width="1.6"/>
   <g id="snow"></g>
 </svg>
+<div id="aibadge">🤖 Postać AI</div>
+<div id="lastgift"></div>
+<div id="feed"></div>
 <div id="bubble" class="hide"></div>
 <div id="menu"></div>
 
@@ -187,7 +198,7 @@ if (window.APP_CONFIG) {
 
 /* Nazwy plików z klipami (wrzuć je do tego samego folderu co index.html) */
 const CLIPS = {
-  idle: ["idle.mp4"],
+  idle: ["idle.mp4", "idle2.mp4", "idle3.mp4", "idle4.mp4", "idle5.mp4", "idle6.mp4", "idle7.mp4"],   // tło: losowo, bez powtórek pod rząd
   talk: ["talk1.mp4", "talk2.mp4", "talk3.mp4"],
   dance: ["dance.mp4", "dance2.mp4", "dance3.mp4", "spin.mp4"],     // średnie prezenty (losowo)
   sing: ["sing.mp4", "sing2.mp4"],                                  // duże prezenty
@@ -313,6 +324,22 @@ function playClip(file, loop, startAt = 0) {
   return p;
 }
 
+
+/* Tło między reakcjami: losowo zmieniające się klipy idle (bez zawieszonej klatki) */
+let ambTok = 0, lastAmb = "";
+function stopAmbient() { ambTok++; }
+async function startAmbient() {
+  const t = ++ambTok;
+  const pool = CLIPS.idle;
+  if (!pool.length) return;
+  if (pool.length === 1) { await playClip(pool[0], true); return; }
+  while (t === ambTok) {
+    let f; do { f = pick(pool); } while (f === lastAmb);
+    lastAmb = f;
+    await playClip(f, false);
+  }
+}
+
 /* ===== GŁOS ===== */
 let voice = null;
 function loadVoice() { voice = speechSynthesis.getVoices().find(x => x.lang.toLowerCase().startsWith("pl")) || null; }
@@ -380,6 +407,7 @@ function enqueue(item) {
 }
 async function run() {
   if (busy) return; busy = true;
+  stopAmbient();
   while (queue.length) {
     const it = queue.shift();
     if (it.onStart) it.onStart();
@@ -387,7 +415,7 @@ async function run() {
     if (it.onDone) it.onDone();
   }
   bubble.classList.add("hide");
-  await playClip(CLIPS.idle[0], true);
+  startAmbient();
   busy = false;
   if (queue.length) run(); else scheduleIdle();
 }
@@ -517,18 +545,33 @@ const SAY = {
   big: ["Niemożliwe! {u} wysyła {g}{n}! Dziękuję z całego serca! Zaśpiewam coś!", "Wow {u}! {g}{n}! To jest szalone, dziękuję! Czas na piosenkę!", "{u}, nie wierzę! {g}{n}! Dziękuję ci bardzo, zaśpiewam dla ciebie!"]
 };
 const fmt = (t, u, g, n) => t.split("{u}").join(u).split("{g}").join(g).split("{n}").join(n);
+
+/* Elementy „na żywo” na ekranie: ostatnie komentarze i ostatni prezent */
+const feedEl = $("#feed"), lastGiftEl = $("#lastgift"); let lgT = null;
+function feedAdd(user, text) {
+  const d = document.createElement("div");
+  const b = document.createElement("b"); b.textContent = user + ": ";
+  d.append(b, document.createTextNode(String(text).slice(0, 50)));
+  feedEl.append(d);
+  while (feedEl.children.length > 2) feedEl.firstChild.remove();
+  setTimeout(() => d.remove(), 45000);
+}
+function lastGift(user, gift, n) {
+  lastGiftEl.textContent = `🎁 ${user}: ${gift}${n > 1 ? " x" + n : ""}`;
+  lastGiftEl.classList.add("on"); clearTimeout(lgT); lgT = setTimeout(() => lastGiftEl.classList.remove("on"), 30000);
+}
 let likeTotal = 0, nextLike = CONFIG.likeEvery;
 function handle(ev) {
   const user = ev.user || "ktoś";
   if (ev.type === "chat") {
     if (!ev.text || !String(ev.text).trim()) return;   // pusty komentarz pomijamy
-    tree.add(T.commentPoints);
+    tree.add(T.commentPoints); feedAdd(user, ev.text);
     const a = ev.answer || answer(ev.text);
     const readIt = CONFIG.readComments && String(ev.text).length <= 90;   // długich komentarzy nie czytamy w całości
     enqueue({ kind: "chat", say: readIt ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
   } else if (ev.type === "gift") {
     const value = ev.value || 0;
-    tree.addGift(value);
+    tree.addGift(value); lastGift(user, ev.gift, ev.count || 1);
     const alias = { dance: "medium", sing: "big", thanks: "small" };   // stare nazwy w CONFIG.gifts
     const set = CONFIG.gifts[ev.gift];
     const tier = alias[set] || set || (value >= CONFIG.bigFrom ? "big" : value >= CONFIG.mediumFrom ? "medium" : "small");
@@ -705,8 +748,8 @@ const tree = {
   },
   init() {
     if (!T.enabled) { $("#tree").remove(); $("#goal").remove(); return; }
-    const el = $("#tree"); el.style.top = T.top + "vh";
-    if (T.side === "left") { el.style.right = "auto"; el.style.left = "2vw"; }
+    const el = $("#tree"); el.style.top = T.top + "vh"; if (T.size) el.style.width = `min(${T.size}vw, ${Math.round(T.size*5)}px)`;
+    if (T.side === "left") { el.style.right = "auto"; el.style.left = "1vw"; }
     this.load(); this.build(); this.render();
     this.last = Date.now();
     setInterval(() => { const now = Date.now(), dt = Math.min(5, (now - this.last) / 1000); this.last = now; this.tick(dt); }, 500);
@@ -726,7 +769,7 @@ startEl.addEventListener("click", async () => {
   startEl.textContent = "Ładowanie postaci…";
   await preload();
   startEl.remove();
-  await playClip(CLIPS.idle[0], true);
+  startAmbient();
   enqueue({ kind: "chat", say: "Cześć wszystkim! Zaczynamy live!" });
   connect();
 }, { once: true });
