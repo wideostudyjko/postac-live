@@ -88,9 +88,9 @@ body.fallback #char{display:block}
 const CONFIG = {
   server: "wss://postac-live-server.onrender.com",       // WebSocket z czatem, np. "wss://twoj-serwer.onrender.com" (puste = tylko testy)
   tts: "https://postac-live-server.onrender.com/tts",          // adres lepszego głosu z serwera, np. "https://twoj-serwer.onrender.com/tts" (puste = głos z iPhone'a)
-  songs: [],        // pliki piosenek do śpiewu, np. ["piosenka1.mp3", "piosenka2.mp3"] (tylko własne lub z licencją!)
+  songs: ["piosenka1.mp3", "piosenka2.mp3"],        // pliki piosenek do śpiewu, np. ["piosenka1.mp3", "piosenka2.mp3"] (tylko własne lub z licencją!)
   songStart: 0,     // od której sekundy piosenki zaczynać (pomija wstęp)
-  music: "",        // muzyka w tle, np. "muzyka.mp3" (tylko własna lub z licencją!)
+  music: "muzyka.mp3",        // muzyka w tle, np. "muzyka.mp3" (tylko własna lub z licencją!)
   musicVolume: 0.15,// głośność muzyki w tle (0 do 1)
   duck: 0.35,       // jak bardzo muzyka cichnie, gdy postać mówi (0.35 = do 35%)
   lang: "pl-PL",
