@@ -16,9 +16,10 @@ video.on{opacity:1}
 #banner.on{transform:translate(-50%,0)}
 #bubble{position:fixed;left:50%;bottom:30vh;transform:translateX(-50%);z-index:5;width:max-content;max-width:90%;padding:12px 18px;border-radius:18px;background:#000a;font-size:22px;line-height:1.3;text-align:center;transition:opacity .3s}
 #bubble.hide{opacity:0}
-#menu{position:fixed;left:10px;top:22vh;z-index:4;width:min(48vw,230px);padding:10px 12px;border-radius:16px;background:#000a;font-size:14px;line-height:1.35;pointer-events:none}
-#menu b{display:block;font-size:15px;margin-bottom:4px}
-#menu div{margin-top:6px}
+#menu{position:fixed;left:8px;top:13vh;z-index:4;width:min(38vw,160px);padding:7px 9px;border-radius:12px;background:#000b;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .5s}
+#menu.on{opacity:1}
+#menu b{display:block;font-size:12px;margin-bottom:2px}
+#menu div{margin-top:4px}
 .fx{position:fixed;z-index:5;pointer-events:none;font-size:34px;animation:rise 2.4s ease-out forwards}
 .fx.fall{animation:fall 2.6s ease-in forwards}
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:#000a}
@@ -99,6 +100,10 @@ const CONFIG = {
   mediumFrom: 5,         // prezent wart co najmniej tyle monet = średni (taniec)
   bigFrom: 100,          // co najmniej tyle monet = duży (śpiew)
   menu: true,            // lista „co zrobię za prezent” na ekranie
+  menuTop: 13,           // odległość od góry w % wysokości ekranu (zwiększ, żeby opuścić listę)
+  menuSide: "left",      // "left" albo "right"
+  menuShow: 10,          // na ile sekund lista się pokazuje
+  menuEvery: 45,         // co ile sekund wraca (0 = stale widoczna)
   talkSkip: 0            // ile sekund pominąć na początku klipu rozmowy (jeśli usta ruszają się z opóźnieniem, spróbuj 1)
 };
 
@@ -431,6 +436,12 @@ function buildMenu() {
   ];
   const t = document.createElement("b"); t.textContent = "Co zrobię za prezent:"; el.appendChild(t);
   rows.forEach(([icon, price, what]) => { const d = document.createElement("div"); d.textContent = `${icon} ${price}: ${what}`; el.appendChild(d); });
+  el.style.top = CONFIG.menuTop + "vh";
+  if (CONFIG.menuSide === "right") { el.style.left = "auto"; el.style.right = "8px"; }
+  if (CONFIG.menuEvery <= 0) { el.classList.add("on"); return; }
+  const cycle = () => { el.classList.add("on"); setTimeout(() => el.classList.remove("on"), CONFIG.menuShow * 1000); };
+  setTimeout(cycle, 3000);
+  setInterval(cycle, CONFIG.menuEvery * 1000);
 }
 buildMenu();
 
