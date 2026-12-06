@@ -38,7 +38,8 @@ window.APP_CONFIG = {
     followPoints: 3,
     commentPoints: 0.3,
     giftCapPct: 0.4,       // jeden prezent daje maksymalnie tyle % celu
-    top: 35,               // wysokość choinki w % ekranu
+    top: 30,               // wysokość choinki w % ekranu
+    size: 42,              // szerokość choinki w % ekranu (max ok. 210 px)
     side: "right"          // "right" albo "left"
   }
 };
