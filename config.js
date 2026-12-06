@@ -4,12 +4,12 @@
 window.APP_CONFIG = {
 
   /* Serwer na Renderze (wpisz swój adres, bez ukośnika na końcu) */
-  server: "",   // np. "wss://twoj-serwer.onrender.com"
-  tts: "",      // np. "https://twoj-serwer.onrender.com/tts"
+  server: "wss://postac-live-server.onrender.com",   // np. "wss://twoj-serwer.onrender.com"
+  tts: "https://postac-live-server.onrender.com/tts",      // np. "https://twoj-serwer.onrender.com/tts"
 
   /* Muzyka w tle i piosenki (tylko własne lub z licencją). Nazwy plików z tego samego folderu co index.html */
-  music: "",        // np. "muzyka.mp3"
-  songs: [],        // np. ["piosenka1.mp3", "piosenka2.mp3"]
+  music: "muzyka.mp3",        // np. "muzyka.mp3"
+  songs: ["piosenka1.mp3", "piosenka2.mp3"],        // np. ["piosenka1.mp3", "piosenka2.mp3"]
   songStart: 0,     // od której sekundy zaczynać piosenkę
 
   /* Gadanie, gdy nikt nie pisze (w sekundach). Rzadziej = mniej powtarzalnie */
