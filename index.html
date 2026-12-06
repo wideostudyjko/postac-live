@@ -12,14 +12,44 @@ html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:"Tr
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;background:#000;z-index:0}
 video.on{opacity:1}
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:#000d;font-size:24px;line-height:1.4}
-#banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 84px);left:50%;transform:translate(-50%,-160%);z-index:6;max-width:90%;padding:10px 18px;border-radius:999px;background:#fff;color:#3a1c3d;font-weight:700;font-size:18px;text-align:center;transition:transform .35s}
-#banner.on{transform:translate(-50%,0)}
+#banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 92px);left:50%;transform:translate(-50%,-160%);z-index:6;max-width:90%;padding:10px 18px;border-radius:999px;background:#fff;color:#3a1c3d;font-weight:700;font-size:18px;text-align:center;opacity:0;visibility:hidden;transition:transform .35s,opacity .35s,visibility .35s}
+#banner.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 #bubble{position:fixed;left:50%;bottom:30vh;transform:translateX(-50%);z-index:5;width:max-content;max-width:90%;padding:12px 18px;border-radius:18px;background:#000a;font-size:22px;line-height:1.3;text-align:center;transition:opacity .3s}
 #bubble.hide{opacity:0}
 #menu{position:fixed;left:8px;top:13vh;z-index:4;width:min(38vw,160px);padding:7px 9px;border-radius:12px;background:#000b;font-size:12px;line-height:1.3;pointer-events:none;opacity:0;transition:opacity .5s}
 #menu.on{opacity:1}
 #menu b{display:block;font-size:12px;margin-bottom:2px}
 #menu div{margin-top:4px}
+#goal{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 46px);width:76%;z-index:4;text-align:center;font-size:13px;text-shadow:0 1px 3px #000;pointer-events:none}
+#goalBar{height:10px;border-radius:6px;background:#0009;overflow:hidden;margin-top:3px;border:1px solid #fff4}
+#goalBar i{display:block;height:100%;width:0;background:#7fd37f;transition:width .8s}
+#tree{position:fixed;top:35vh;right:2vw;width:min(30vw,150px);z-index:3;pointer-events:none;overflow:visible;--p:0}
+#tree *{transform-box:fill-box}
+#glow{opacity:calc(var(--p) * .6);transition:opacity 1s}
+#sway{transform-origin:50% 100%;animation:treesway 6s ease-in-out infinite}
+.gar{opacity:0;transition:opacity 1s}
+.gar.on{opacity:1}
+.dec{opacity:0;transform:scale(.1);transform-origin:50% 50%;transition:opacity .5s,transform .7s cubic-bezier(.3,1.8,.5,1)}
+.dec.on{opacity:1;transform:scale(1)}
+.sw{transform-origin:50% 0%;animation:swing 3.4s ease-in-out infinite;animation-delay:var(--d)}
+.halo{transform-origin:50% 50%}
+.dec.on .halo{animation:glow 2.2s ease-in-out infinite;animation-delay:var(--d)}
+.sp{transform-origin:50% 50%}
+.dec.on .sp{animation:spk 2.6s ease-in-out infinite;animation-delay:var(--d)}
+#treeStar .lit{opacity:0;transition:opacity 1s;transform-origin:50% 50%}
+#treeStar.on .lit{opacity:1;animation:pulse 1.8s ease-in-out infinite}
+#treeStar.on .halo{animation:starhalo 1.8s ease-in-out infinite}
+#tree.fin #sway{animation:treesway 6s ease-in-out infinite,cheer 1.4s ease-out 1}
+#snow circle{animation:snow linear infinite;transform-box:view-box}
+@keyframes treesway{0%,100%{transform:rotate(-.9deg)}50%{transform:rotate(.9deg)}}
+@keyframes swing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes glow{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:.85;transform:scale(1.25)}}
+@keyframes spk{0%,100%{opacity:.35;transform:scale(.35) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes starhalo{0%,100%{opacity:.25;transform:scale(.9)}50%{opacity:.6;transform:scale(1.3)}}
+@keyframes cheer{0%{transform:scale(1)}30%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes snow{0%{transform:translate(0,-10px);opacity:0}12%{opacity:.9}100%{transform:translate(var(--dx),226px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#sway,.sw,.dec.on .halo,.dec.on .sp,#treeStar.on .lit,#treeStar.on .halo,#snow circle{animation:none!important}}
 .fx{position:fixed;z-index:5;pointer-events:none;font-size:34px;animation:rise 2.4s ease-out forwards}
 .fx.fall{animation:fall 2.6s ease-in forwards}
 #panel{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:#000a}
@@ -59,6 +89,40 @@ body.fallback #char{display:block}
 <div id="dot"></div>
 <button id="gear" aria-label="Panel testowy">⚙</button>
 <div id="banner"></div>
+<div id="goal"><span id="goalTxt"></span><div id="goalBar"><i></i></div></div>
+<svg id="tree" viewBox="0 0 140 216" aria-hidden="true">
+  <defs>
+    <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#58b872"/><stop offset=".55" stop-color="#2f8650"/><stop offset="1" stop-color="#1b5a35"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".26"/></linearGradient>
+    <linearGradient id="tr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a6434"/><stop offset="1" stop-color="#5e3a1a"/></linearGradient>
+    <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a6"/><stop offset="1" stop-color="#f0a820"/></linearGradient>
+    <radialGradient id="gl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="o0" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ff9a92"/><stop offset=".5" stop-color="#e53935"/><stop offset="1" stop-color="#8e1b1b"/></radialGradient>
+    <radialGradient id="o1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#9a6a0c"/></radialGradient>
+    <radialGradient id="o2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#a9d6ff"/><stop offset=".5" stop-color="#2f7fdc"/><stop offset="1" stop-color="#14407c"/></radialGradient>
+    <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc9e0"/><stop offset=".5" stop-color="#e05590"/><stop offset="1" stop-color="#8a2455"/></radialGradient>
+    <radialGradient id="o4" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#e0f8b8"/><stop offset=".5" stop-color="#7cc23c"/><stop offset="1" stop-color="#3b6d11"/></radialGradient>
+  </defs>
+  <circle id="glow" cx="70" cy="112" r="100" fill="url(#gl)"/>
+  <ellipse cx="70" cy="208" rx="44" ry="5" fill="#000" opacity=".28"/>
+  <rect x="62" y="184" width="16" height="20" fill="url(#tr)"/>
+  <g id="sway">
+    <path d="M70 106 L132 184 Q121.7 192 111.3 184 Q101.0 192 90.7 184 Q80.3 192 70.0 184 Q59.7 192 49.3 184 Q39.0 192 28.7 184 Q18.3 192 8.0 184 Z" fill="url(#tg)" stroke="#0b3b21" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M70 106 L132 184 Q121.7 192 111.3 184 Q101.0 192 90.7 184 Q80.3 192 70.0 184 Q59.7 192 49.3 184 Q39.0 192 28.7 184 Q18.3 192 8.0 184 Z" fill="url(#sh)"/><line x1="111.3" y1="184" x2="98.9" y2="160.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="90.7" y1="184" x2="84.5" y2="160.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="70.0" y1="184" x2="70.0" y2="160.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="49.3" y1="184" x2="55.5" y2="160.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="28.7" y1="184" x2="41.1" y2="160.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><path d="M70 76 L120 150 Q110.0 157 100.0 150 Q90.0 157 80.0 150 Q70.0 157 60.0 150 Q50.0 157 40.0 150 Q30.0 157 20.0 150 Z" fill="url(#tg)" stroke="#0b3b21" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M70 76 L120 150 Q110.0 157 100.0 150 Q90.0 157 80.0 150 Q70.0 157 60.0 150 Q50.0 157 40.0 150 Q30.0 157 20.0 150 Z" fill="url(#sh)"/><line x1="100.0" y1="150" x2="91.0" y2="127.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="80.0" y1="150" x2="77.0" y2="127.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="60.0" y1="150" x2="63.0" y2="127.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="40.0" y1="150" x2="49.0" y2="127.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><path d="M70 44 L106 108 Q97.0 114 88.0 108 Q79.0 114 70.0 108 Q61.0 114 52.0 108 Q43.0 114 34.0 108 Z" fill="url(#tg)" stroke="#0b3b21" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M70 44 L106 108 Q97.0 114 88.0 108 Q79.0 114 70.0 108 Q61.0 114 52.0 108 Q43.0 114 34.0 108 Z" fill="url(#sh)"/><line x1="88.0" y1="108" x2="82.6" y2="88.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="70.0" y1="108" x2="70.0" y2="88.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="52.0" y1="108" x2="57.4" y2="88.8" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><path d="M70 20 L92 68 Q84.7 73 77.3 68 Q70.0 73 62.7 68 Q55.3 73 48.0 68 Z" fill="url(#tg)" stroke="#0b3b21" stroke-opacity=".55" stroke-width=".9" stroke-linejoin="round"/><path d="M70 20 L92 68 Q84.7 73 77.3 68 Q70.0 73 62.7 68 Q55.3 73 48.0 68 Z" fill="url(#sh)"/><line x1="77.3" y1="68" x2="75.1" y2="53.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/><line x1="62.7" y1="68" x2="64.9" y2="53.6" stroke="#0b3b21" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/>
+    <g id="gar1" class="gar"><path d="M46 93 Q70 107 94 93" fill="none" stroke="#c9a14a" stroke-width=".7"/><path d="M46 93 Q70 107 94 93" fill="none" stroke="#fbe49a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.3"/></g>
+    <g id="gar2" class="gar"><path d="M36 135 Q70 151 104 135" fill="none" stroke="#c9a14a" stroke-width=".7"/><path d="M36 135 Q70 151 104 135" fill="none" stroke="#fbe49a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.3"/></g>
+    <g id="gar3" class="gar"><path d="M25 173 Q70 191 115 173" fill="none" stroke="#c9a14a" stroke-width=".7"/><path d="M25 173 Q70 191 115 173" fill="none" stroke="#fbe49a" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.3"/></g>
+    <g id="treeDecor"></g>
+    <g id="treeStar">
+      <circle class="halo" cx="70" cy="15" r="20" fill="#ffd34d" opacity="0"/>
+      <polygon class="dim" points="70,3 74,12 84,13 76.5,19.5 79,29 70,24 61,29 63.5,19.5 56,13 66,12" fill="#7d6e45" stroke="#4a3f22" stroke-width=".8" stroke-linejoin="round" opacity=".6"/>
+      <polygon class="lit" points="70,3 74,12 84,13 76.5,19.5 79,29 70,24 61,29 63.5,19.5 56,13 66,12" fill="url(#sg)" stroke="#fff6c8" stroke-width=".9" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <ellipse cx="70" cy="204" rx="36" ry="7" fill="#a31d28"/>
+  <ellipse cx="70" cy="202.5" rx="30" ry="4.6" fill="#d23a46"/>
+  <ellipse cx="70" cy="204" rx="36" ry="7" fill="none" stroke="#f6f1e7" stroke-width="1.6"/>
+  <g id="snow"></g>
+</svg>
 <div id="bubble" class="hide"></div>
 <div id="menu"></div>
 
@@ -81,16 +145,18 @@ body.fallback #char{display:block}
   <button data-t="big">🌌 Duży (1000)</button>
   <button data-t="like">❤️ Tapy ×10</button>
   <button data-t="follow">➕ Obserwacja</button>
+  <button data-t="tree">🎄 +25%</button>
 </div>
 
+<script src="config.js"></script>
 <script>
 /* ===== USTAWIENIA ===== */
 const CONFIG = {
-  server: "wss://postac-live-server.onrender.com",       // WebSocket z czatem, np. "wss://twoj-serwer.onrender.com" (puste = tylko testy)
-  tts: "https://postac-live-server.onrender.com/tts",          // adres lepszego głosu z serwera, np. "https://twoj-serwer.onrender.com/tts" (puste = głos z iPhone'a)
-  songs: ["piosenka1.mp3", "piosenka2.mp3"],        // pliki piosenek do śpiewu, np. ["piosenka1.mp3", "piosenka2.mp3"] (tylko własne lub z licencją!)
+  server: "",       // WebSocket z czatem, np. "wss://twoj-serwer.onrender.com" (puste = tylko testy)
+  tts: "",          // adres lepszego głosu z serwera, np. "https://twoj-serwer.onrender.com/tts" (puste = głos z iPhone'a)
+  songs: [],        // pliki piosenek do śpiewu, np. ["piosenka1.mp3", "piosenka2.mp3"] (tylko własne lub z licencją!)
   songStart: 0,     // od której sekundy piosenki zaczynać (pomija wstęp)
-  music: "muzyka.mp3",        // muzyka w tle, np. "muzyka.mp3" (tylko własna lub z licencją!)
+  music: "",        // muzyka w tle, np. "muzyka.mp3" (tylko własna lub z licencją!)
   musicVolume: 0.15,// głośność muzyki w tle (0 do 1)
   duck: 0.35,       // jak bardzo muzyka cichnie, gdy postać mówi (działa tylko przy webAudio: true)
   webAudio: false,  // true = regulacja głośności i ściszanie (na iPhonie bywa zawodne); false = zwykłe odtwarzanie
@@ -105,12 +171,19 @@ const CONFIG = {
   mediumFrom: 5,         // prezent wart co najmniej tyle monet = średni (taniec)
   bigFrom: 100,          // co najmniej tyle monet = duży (śpiew)
   menu: true,            // lista „co zrobię za prezent” na ekranie
-  menuTop: 13,           // odległość od góry w % wysokości ekranu (zwiększ, żeby opuścić listę)
+  menuTop: 18,           // odległość od góry w % wysokości ekranu (zwiększ, żeby opuścić listę)
   menuSide: "left",      // "left" albo "right"
   menuShow: 10,          // na ile sekund lista się pokazuje
   menuEvery: 45,         // co ile sekund wraca (0 = stale widoczna)
-  talkSkip: 0            // ile sekund pominąć na początku klipu rozmowy (jeśli usta ruszają się z opóźnieniem, spróbuj 1)
+  talkSkip: 1.5,         // ile sekund pominąć na początku klipu rozmowy (usta ruszają się z opóźnieniem = zwiększ; za wcześnie = zmniejsz)
+  tree: {}               // ustawienia choinki (patrz config.js)
 };
+/* Ustawienia z pliku config.js mają pierwszeństwo, więc index.html można nadpisywać bez wpisywania ich od nowa */
+if (window.APP_CONFIG) {
+  const { tree: t2, ...rest } = window.APP_CONFIG;
+  Object.assign(CONFIG, rest);
+  CONFIG.tree = Object.assign({}, CONFIG.tree, t2 || {});
+}
 
 /* Nazwy plików z klipami (wrzuć je do tego samego folderu co index.html) */
 const CLIPS = {
@@ -219,11 +292,14 @@ function pickFile(kind) {
 function playClip(file, loop, startAt = 0) {
   if (fallback) { const p = sleep(loop ? 0 : 4000); p.started = Promise.resolve(); return p; }
   const next = vids[1 - cur], old = vids[cur];
-  next.onended = null; next.loop = loop; next.src = urls[file];
+  next.onended = null; next.loop = loop && !(startAt > 0); next.src = urls[file];
   if (startAt > 0) next.addEventListener("loadedmetadata", () => { next.currentTime = startAt; }, { once: true });
   let started; const startedP = new Promise(r => (started = r));
   const p = new Promise(resolve => {
-    next.onended = () => resolve();
+    next.onended = () => {
+      if (loop && startAt > 0) { next.currentTime = startAt; next.play().catch(() => {}); }   // pętla pomija spokojny początek klipu
+      else resolve();
+    };
     next.play().then(() => {
       next.classList.add("on"); old.classList.remove("on");
       cur = 1 - cur;
@@ -304,7 +380,12 @@ function enqueue(item) {
 }
 async function run() {
   if (busy) return; busy = true;
-  while (queue.length) await play(queue.shift());
+  while (queue.length) {
+    const it = queue.shift();
+    if (it.onStart) it.onStart();
+    await play(it);
+    if (it.onDone) it.onDone();
+  }
   bubble.classList.add("hide");
   await playClip(CLIPS.idle[0], true);
   busy = false;
@@ -372,6 +453,7 @@ const IDLE_LINES = [
 ];
 let idleBag = [], idleTimer = null;
 function nextIdle() {
+  if (T.enabled && Math.random() < 0.25) return tree.line();
   if (!idleBag.length) idleBag = IDLE_LINES.map((_, i) => i).sort(() => Math.random() - 0.5);   // tasowanie bez powtórek
   return IDLE_LINES[idleBag.pop()];
 }
@@ -440,10 +522,13 @@ function handle(ev) {
   const user = ev.user || "ktoś";
   if (ev.type === "chat") {
     if (!ev.text || !String(ev.text).trim()) return;   // pusty komentarz pomijamy
+    tree.add(T.commentPoints);
     const a = ev.answer || answer(ev.text);
-    enqueue({ kind: "chat", say: CONFIG.readComments ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
+    const readIt = CONFIG.readComments && String(ev.text).length <= 90;   // długich komentarzy nie czytamy w całości
+    enqueue({ kind: "chat", say: readIt ? `${user} pisze: ${ev.text}. ${a}` : `${user}, ${a}` });
   } else if (ev.type === "gift") {
     const value = ev.value || 0;
+    tree.addGift(value);
     const alias = { dance: "medium", sing: "big", thanks: "small" };   // stare nazwy w CONFIG.gifts
     const set = CONFIG.gifts[ev.gift];
     const tier = alias[set] || set || (value >= CONFIG.bigFrom ? "big" : value >= CONFIG.mediumFrom ? "medium" : "small");
@@ -455,11 +540,13 @@ function handle(ev) {
     else enqueue({ ...base, clip: "thanks" });
   } else if (ev.type === "like") {
     likeTotal += ev.count || 1;
+    tree.add((ev.count || 1) * T.pointsPerLike);
     if (likeTotal >= nextLike) {
       nextLike = likeTotal + CONFIG.likeEvery;
       enqueue({ kind: "like", emojis: ["❤️"], say: "Dzięki za tapy! Kocham was!" });
     }
   } else if (ev.type === "follow") {
+    tree.add(T.followPoints);
     enqueue({ kind: "follow", clip: "thanks", banner: `${user} obserwuje!`, emojis: ["⭐"], say: `${user}, dzięki za obserwację! Witaj w rodzinie!` });
   }
 }
@@ -498,6 +585,136 @@ function buildMenu() {
 }
 buildMenu();
 
+/* ===== CHOINKA CELÓW ===== */
+const T = Object.assign({
+  enabled: true,
+  startGoal: 120,        // ile punktów trzeba na pierwszą choinkę
+  goalMin: 60, goalMax: 3000,
+  targetMinutes: 30,     // docelowy czas jednej choinki (cel dopasuje się do aktywności widzów)
+  minRoundMinutes: 15,   // choinka nie ubierze się szybciej niż w tyle minut, nawet przy wielu prezentach
+  pointsPerLike: 0.1,    // 10 tapów = 1 punkt
+  followPoints: 3,
+  commentPoints: 0.3,
+  giftCapPct: 0.4,       // jeden prezent daje najwyżej tyle % celu (nadwyżka nie przepada, tylko czeka na następną choinkę)
+  top: 35,               // położenie choinki od góry w % wysokości ekranu
+  side: "right"          // "right" albo "left"
+}, CONFIG.tree || {});
+const LCOL = ["#fff1b8", "#ff6b6b", "#6bb6ff", "#ffd34d", "#8dffb0"];
+const PATTERN = ["light", "orn", "light", "spark", "light", "orn", "light"];
+const TIERS = [[[70, 20], [48, 68], [92, 68]], [[70, 44], [34, 108], [106, 108]], [[70, 76], [20, 150], [120, 150]], [[70, 106], [8, 184], [132, 184]]];
+const FINALE = ["Mamy to! Choinka jest cała ubrana! Dziękuję wam wszystkim!", "Ale pięknie! Choinka gotowa, jesteście niesamowici!", "Hurra! Choinka świeci w pełnej krasie, dziękuję!"];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shrinkTri(t, k) { const cx = (t[0][0] + t[1][0] + t[2][0]) / 3, cy = (t[0][1] + t[1][1] + t[2][1]) / 3; return t.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k]); }
+function inTri(x, y, t) {
+  const s = (a, b, c) => (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1]);
+  const p = [x, y], d1 = s(p, t[0], t[1]), d2 = s(p, t[1], t[2]), d3 = s(p, t[2], t[0]);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+
+const tree = {
+  goal: T.startGoal, earned: 0, shown: 0, round: 1, roundStart: Date.now(), roundRaw: 0, seed: 1, els: [], finishing: false, last: Date.now(),
+  add(p) { if (T.enabled && p > 0) { this.earned += p; this.roundRaw += p; } },
+  addGift(value) { this.add(Math.min(Math.max(1, value), this.goal * T.giftCapPct)); },
+  line() {
+    const p = Math.floor(this.shown / this.goal * 100);
+    if (p < 30) return "Nasza choinka dopiero się ubiera! Tapy i prezenty dodają światełka i bombki.";
+    if (p < 70) return pick([`Choinka ma już ${p} procent! Dalej, dajcie serduszka!`, `Już ${p} procent choinki! Świeci coraz ładniej!`]);
+    return pick([`Prawie gotowe! Choinka ma już ${p} procent, jeszcze troszkę!`, `Ojej, ${p} procent! Jeszcze kilka tapów i będzie finał!`]);
+  },
+  build() {
+    const g = $("#treeDecor"), rnd = mulberry32(this.seed);
+    g.innerHTML = "";
+    const tiers = TIERS.map(t => shrinkTri(t, 0.8)), pts = [];
+    for (let n = 0; n < 9000 && pts.length < 40; n++) {
+      const x = 14 + rnd() * 112, y = 26 + rnd() * 158;
+      if (!tiers.some(t => inTri(x, y, t))) continue;
+      if (pts.some(q => (q[0] - x) ** 2 + (q[1] - y) ** 2 < 84)) continue;
+      pts.push([x, y]);
+    }
+    let html = "";
+    pts.forEach(([x, y], i) => {
+      const type = PATTERN[i % PATTERN.length], d = (rnd() * 2.4).toFixed(2) + "s", at = `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
+      if (type === "orn") {
+        const k = Math.floor(rnd() * 5);
+        html += `<g transform="${at}"><g class="dec"><g class="sw" style="--d:${d}"><rect x="-1.3" y="-7" width="2.6" height="2.6" rx=".6" fill="#e6b84a"/><circle r="4.8" fill="url(#o${k})" stroke="#000" stroke-opacity=".3" stroke-width=".5"/><circle cx="-1.7" cy="-1.9" r="1.3" fill="#fff" opacity=".8"/></g></g></g>`;
+      } else if (type === "light") {
+        const c = LCOL[Math.floor(rnd() * LCOL.length)];
+        html += `<g transform="${at}"><g class="dec"><circle class="halo" r="6" fill="${c}" opacity=".35" style="--d:${d}"/><circle r="2.3" fill="${c}"/><circle cx="-.7" cy="-.7" r=".9" fill="#fff"/></g></g>`;
+      } else {
+        html += `<g transform="${at}"><g class="dec"><path class="sp" style="--d:${d}" d="M0 -5 Q.7 -.7 5 0 Q.7 .7 0 5 Q-.7 .7 -5 0 Q-.7 -.7 0 -5Z" fill="#fff"/></g></g>`;
+      }
+    });
+    g.innerHTML = html;
+    this.els = [...g.querySelectorAll(".dec")];
+    $("#treeStar").classList.remove("on");
+    $("#tree").classList.remove("fin");
+    if (!$("#snow").children.length) this.snow(rnd);
+  },
+  snow(rnd) {
+    let h = "";
+    for (let i = 0; i < 12; i++) {
+      const x = (rnd() * 140).toFixed(0), r = (0.8 + rnd() * 1.2).toFixed(1), dur = (6 + rnd() * 6).toFixed(1), dx = (rnd() * 24 - 12).toFixed(0);
+      h += `<circle cx="${x}" cy="0" r="${r}" fill="#fff" opacity="0" style="animation-duration:${dur}s;animation-delay:-${(rnd() * 10).toFixed(1)}s;--dx:${dx}px"/>`;
+    }
+    $("#snow").innerHTML = h;
+  },
+  render() {
+    const pct = this.goal ? this.shown / this.goal : 0, n = this.els.length, on = Math.floor(pct * n + 1e-9);
+    this.els.forEach((e, i) => e.classList.toggle("on", i < on));
+    [0.18, 0.4, 0.62].forEach((th, i) => $("#gar" + (i + 1)).classList.toggle("on", pct >= th));
+    $("#tree").style.setProperty("--p", Math.min(1, pct).toFixed(3));
+    $("#goalBar i").style.width = Math.min(100, pct * 100).toFixed(1) + "%";
+    $("#goalTxt").textContent = this.finishing ? "🎄 Choinka gotowa!" : `🎄 Choinka ${Math.floor(pct * 100)}% (runda ${this.round})`;
+  },
+  tick(dt) {
+    if (this.finishing) return;
+    const target = Math.min(this.earned, this.goal);
+    const maxStep = this.goal / (T.minRoundMinutes * 60) * dt;     // nie szybciej niż minRoundMinutes na całą choinkę
+    if (target > this.shown) this.shown = Math.min(target, this.shown + maxStep);
+    this.render();
+    if (this.shown >= this.goal - 1e-9) this.finish();
+  },
+  finish() {
+    this.finishing = true;
+    enqueue({
+      kind: "gift", clip: "sing", open: "hype", n: 40, fall: true, banner: "Choinka gotowa!", emojis: ["🎄", "✨", "🎁", "🌟"], say: pick(FINALE),
+      onStart: () => { $("#treeStar").classList.add("on"); $("#tree").classList.add("fin"); },
+      onDone: () => setTimeout(() => this.nextRound(), 1500)
+    });
+  },
+  nextRound() {
+    const mins = Math.max(5, (Date.now() - this.roundStart) / 60000);
+    const carry = Math.max(0, this.earned - this.goal);              // nadwyżka przechodzi na następną choinkę
+    const wanted = (this.roundRaw / mins) * T.targetMinutes;         // ile punktów da się zebrać w docelowym czasie
+    this.goal = clamp(Math.round(0.5 * this.goal + 0.5 * wanted), T.goalMin, T.goalMax);
+    this.earned = carry; this.shown = 0; this.roundRaw = 0; this.round++; this.roundStart = Date.now(); this.seed++;
+    this.finishing = false;
+    this.els.forEach(e => e.classList.remove("on"));
+    setTimeout(() => { this.build(); this.render(); }, 700);
+    this.save();
+  },
+  cheat() { const add = this.goal * 0.25; this.earned = Math.max(this.earned, this.shown) + add; this.shown = Math.min(this.goal, this.shown + add); this.roundRaw += add; this.render(); if (this.shown >= this.goal - 1e-9 && !this.finishing) this.finish(); },
+  save() { try { localStorage.setItem("tree1", JSON.stringify({ goal: this.goal, earned: this.earned, shown: this.shown, round: this.round, roundStart: this.roundStart, roundRaw: this.roundRaw, seed: this.seed, ts: Date.now() })); } catch (e) {} },
+  load() {
+    try {
+      if (new URLSearchParams(location.search).has("reset")) { localStorage.removeItem("tree1"); return; }
+      const s = JSON.parse(localStorage.getItem("tree1") || "null");
+      if (s && Date.now() - s.ts < 6 * 3600e3) Object.assign(this, { goal: s.goal, earned: s.earned, shown: Math.min(s.shown, s.goal * 0.99), round: s.round, roundStart: s.roundStart, roundRaw: s.roundRaw, seed: s.seed });
+    } catch (e) {}
+  },
+  init() {
+    if (!T.enabled) { $("#tree").remove(); $("#goal").remove(); return; }
+    const el = $("#tree"); el.style.top = T.top + "vh";
+    if (T.side === "left") { el.style.right = "auto"; el.style.left = "2vw"; }
+    this.load(); this.build(); this.render();
+    this.last = Date.now();
+    setInterval(() => { const now = Date.now(), dt = Math.min(5, (now - this.last) / 1000); this.last = now; this.tick(dt); }, 500);
+    setInterval(() => this.save(), 5000);
+  }
+};
+tree.init();
+
 /* ===== START ===== */
 startEl.addEventListener("click", async () => {
   startEl.style.pointerEvents = "none";
@@ -521,7 +738,8 @@ const tests = {
   medium: () => handle({ type: "gift", user: "Zuza", gift: "Doughnut", count: 1, value: 30 }),
   big: () => handle({ type: "gift", user: "Ola", gift: "Galaxy", count: 1, value: 1000 }),
   like: () => handle({ type: "like", user: "Tomek", count: 10 }),
-  follow: () => handle({ type: "follow", user: "Maja" })
+  follow: () => handle({ type: "follow", user: "Maja" }),
+  tree: () => tree.cheat()
 };
 document.querySelectorAll("#panel button").forEach(b => b.addEventListener("click", () => tests[b.dataset.t]()));
 </script>
